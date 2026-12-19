@@ -25,12 +25,11 @@ def clear_all():
     st.session_state.reply = ""
 
 # ---------------------------------
-# CUSTOM CSS AND ANIMATIONS
+# CUSTOM CSS
 # ---------------------------------
 st.markdown("""
 <style>
 
-/* Animated pastel background */
 .stApp {
     background: linear-gradient(
         -45deg,
@@ -49,25 +48,21 @@ st.markdown("""
     100% { background-position: 0% 50%; }
 }
 
-/* Main container */
 .block-container {
     max-width: 850px;
     padding-top: 2rem;
     padding-bottom: 3rem;
 }
 
-/* Glass effect header */
 .hero {
-    background: rgba(255, 255, 255, 0.68);
+    background: rgba(255,255,255,0.75);
     backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     border: 1px solid rgba(255,255,255,0.85);
     padding: 38px 25px;
     border-radius: 25px;
     text-align: center;
     margin-bottom: 30px;
     box-shadow: 0 12px 35px rgba(130,100,170,0.12);
-    animation: fadeIn 1s ease;
 }
 
 .hero h1 {
@@ -81,10 +76,8 @@ st.markdown("""
     font-size: 16px;
 }
 
-/* Floating envelope */
 .envelope {
     font-size: 50px;
-    display: inline-block;
     animation: float 3s ease-in-out infinite;
 }
 
@@ -93,7 +86,6 @@ st.markdown("""
     50% { transform: translateY(-10px); }
 }
 
-/* Section headings */
 .section-title {
     color: #76568f;
     font-size: 21px;
@@ -101,13 +93,11 @@ st.markdown("""
     margin: 24px 0 12px;
 }
 
-/* Input fields */
 .stTextArea textarea {
-    background: rgba(255,255,255,0.88) !important;
+    background: rgba(255,255,255,0.92) !important;
     border: 1px solid #e7d8f2 !important;
     border-radius: 15px !important;
     color: #554761 !important;
-    transition: all 0.3s ease;
 }
 
 .stTextArea textarea:focus {
@@ -115,14 +105,12 @@ st.markdown("""
     box-shadow: 0 0 0 3px rgba(182,155,214,0.15);
 }
 
-/* Select boxes */
 .stSelectbox div[data-baseweb="select"] > div {
     background: rgba(255,255,255,0.9);
     border-radius: 12px;
     border-color: #e7d8f2;
 }
 
-/* Buttons */
 div.stButton > button,
 div.stDownloadButton > button {
     border-radius: 13px;
@@ -140,35 +128,20 @@ div.stDownloadButton > button:hover {
     border-color: #aa8bc9;
 }
 
-/* Generate button */
 div.stButton > button[kind="primary"] {
     background: linear-gradient(120deg,#b99be5,#e8a9ce);
     color: white;
     border: none;
 }
 
-/* Success and warning messages */
-div[data-testid="stAlert"] {
-    border-radius: 13px;
+.reply-card {
+    background: rgba(255,255,255,0.85);
+    padding: 22px;
+    border-radius: 16px;
+    border: 1px solid #e7d8f2;
+    box-shadow: 0 5px 18px rgba(130,100,170,0.10);
 }
 
-/* Generated reply fade-in */
-@keyframes fadeIn {
-    from {
-        opacity: 0;
-        transform: translateY(12px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-div[data-testid="stTextArea"] {
-    animation: fadeIn 0.7s ease;
-}
-
-/* Footer */
 .footer {
     text-align: center;
     color: #897a98;
@@ -176,16 +149,9 @@ div[data-testid="stTextArea"] {
     font-size: 14px;
 }
 
-.footer-icon {
-    font-size: 28px;
-}
-
-/* Reduce animations for accessibility */
 @media (prefers-reduced-motion: reduce) {
-    .stApp, .hero, .envelope,
-    div[data-testid="stTextArea"] {
+    .stApp, .envelope {
         animation: none !important;
-        transition: none !important;
     }
 }
 
@@ -218,6 +184,8 @@ email = st.text_area(
     height=180,
     key="email_input"
 )
+
+st.caption(f"📝 Characters entered: {len(email)}")
 
 # ---------------------------------
 # REPLY SETTINGS
@@ -264,22 +232,28 @@ with col2:
 # GENERATE REPLY
 # ---------------------------------
 if generate:
+
     if email.strip():
 
-        with st.spinner("💌 Gemini AI is preparing your reply..."):
+        try:
+            with st.spinner("💌 Gemini AI is preparing your reply..."):
 
-            result = generate_reply(email, tone, length)
+                result = generate_reply(email, tone, length)
 
-        if result and not result.startswith("Error generating reply:"):
+            if result and not result.startswith("Error generating reply:"):
 
-            st.session_state.reply = result
+                st.session_state.reply = result
 
-            st.success(
-                "Your email reply was generated successfully!"
-            )
+                st.success(
+                    "Your email reply was generated successfully!"
+                )
 
-        else:
-            st.error(result or "Unable to generate reply.")
+            else:
+                st.session_state.reply = ""
+                st.error(result or "Unable to generate reply.")
+
+        except Exception as e:
+            st.error(f"Something went wrong: {e}")
 
     else:
         st.warning("Please enter an email first.")
@@ -291,18 +265,27 @@ if st.session_state.reply:
 
     st.divider()
 
-    st.markdown(
-        '<div class="section-title">✨ Your Generated Email Reply</div>',
-        unsafe_allow_html=True
+    st.markdown("""
+    <div class="section-title">
+        ✨ Your AI Generated Reply
+    </div>
+    <p style="color:#89749e;">
+        Your personalized email response is ready!
+    </p>
+    """, unsafe_allow_html=True)
+
+    st.markdown('<div class="reply-card">', unsafe_allow_html=True)
+
+    st.code(
+        st.session_state.reply,
+        language=None
     )
 
-    st.text_area(
-        "Generated reply",
-        value=st.session_state.reply,
-        height=220
-    )
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    # Download reply
+    # ---------------------------------
+    # DOWNLOAD BUTTON
+    # ---------------------------------
     st.download_button(
         label="⬇️ Download Reply",
         data=st.session_state.reply,
@@ -311,23 +294,29 @@ if st.session_state.reply:
         use_container_width=True
     )
 
-    # Regenerate reply
+    # ---------------------------------
+    # REGENERATE BUTTON
+    # ---------------------------------
     if st.button(
         "🔄 Regenerate Reply",
         use_container_width=True
     ):
 
-        with st.spinner("Generating another reply..."):
+        try:
+            with st.spinner("Generating another reply..."):
 
-            result = generate_reply(email, tone, length)
+                result = generate_reply(email, tone, length)
 
-        if result and not result.startswith("Error generating reply:"):
+            if result and not result.startswith("Error generating reply:"):
 
-            st.session_state.reply = result
-            st.rerun()
+                st.session_state.reply = result
+                st.rerun()
 
-        else:
-            st.error(result or "Unable to regenerate reply.")
+            else:
+                st.error(result or "Unable to regenerate reply.")
+
+        except Exception as e:
+            st.error(f"Something went wrong: {e}")
 
 # ---------------------------------
 # FOOTER
@@ -336,7 +325,7 @@ st.divider()
 
 st.markdown("""
 <div class="footer">
-    <div class="footer-icon">💌</div>
+    <div style="font-size:28px;">💌</div>
     <b>AI Email Reply Assistant</b>
     <p>Powered by Google Gemini AI</p>
     <p>Built with Python and Streamlit</p>
